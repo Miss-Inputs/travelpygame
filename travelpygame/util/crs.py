@@ -107,4 +107,4 @@ def apply_transformed[T: 'BaseGeometry'](
 	transform_to, transform_from = get_transform_methods(from_crs, crs)
 	projected = shapely.transform(g, transform_to, interleaved=False)
 	result = func(projected, *args, **kwargs)
-	return shapely.transform(result, transform_from)
+	return shapely.transform(result, transform_from, interleaved=False)

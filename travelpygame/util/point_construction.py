@@ -182,7 +182,7 @@ def get_extreme_corner_points(
 		if not metric_crs:
 			metric_crs = get_metric_crs(geom)
 		trans_to, trans_from = get_transform_methods(crs, metric_crs)
-		geom = shapely.transform(geom, trans_to)
+		geom = shapely.transform(geom, trans_to, interleaved=False)
 	else:
 		trans_from = None
 		trans_to = None
@@ -193,20 +193,20 @@ def get_extreme_corner_points(
 	se = shapely.Point(maxx, miny)
 	sw = shapely.Point(minx, miny)
 	if trans_to:
-		nw = shapely.transform(nw, trans_to)
-		ne = shapely.transform(ne, trans_to)
-		se = shapely.transform(se, trans_to)
-		sw = shapely.transform(sw, trans_to)
+		nw = shapely.transform(nw, trans_to, interleaved=False)
+		ne = shapely.transform(ne, trans_to, interleaved=False)
+		se = shapely.transform(se, trans_to, interleaved=False)
+		sw = shapely.transform(sw, trans_to, interleaved=False)
 
 	nw_most = shapely.ops.nearest_points(geom, nw)[0]
 	ne_most = shapely.ops.nearest_points(geom, ne)[0]
 	se_most = shapely.ops.nearest_points(geom, se)[0]
 	sw_most = shapely.ops.nearest_points(geom, sw)[0]
 	if trans_from:
-		nw_most = shapely.transform(nw_most, trans_from)
-		ne_most = shapely.transform(ne_most, trans_from)
-		se_most = shapely.transform(se_most, trans_from)
-		sw_most = shapely.transform(sw_most, trans_from)
+		nw_most = shapely.transform(nw_most, trans_from, interleaved=False)
+		ne_most = shapely.transform(ne_most, trans_from, interleaved=False)
+		se_most = shapely.transform(se_most, trans_from, interleaved=False)
+		sw_most = shapely.transform(sw_most, trans_from, interleaved=False)
 
 	d = {
 		_maybe_prefix(name, 'northwestmost point'): nw_most,

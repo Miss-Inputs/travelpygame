@@ -128,7 +128,7 @@ class PointSet:
 		proj_centroid = self.projected_multipoint.centroid
 		# I guess we could cache from_proj here, but it's not that important
 		_to_proj, from_proj = get_transform_methods(self.gdf.crs or 'WGS84', self.projected_crs)
-		return shapely.transform(proj_centroid, from_proj)
+		return shapely.transform(proj_centroid, from_proj, interleaved=False)
 
 
 def validate_points(
