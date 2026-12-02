@@ -7,23 +7,25 @@ import numpy
 import shapely
 from geopandas import GeoDataFrame, GeoSeries
 from geopandas.array import GeometryArray
+from numpy.typing import NDArray
 from shapely.geometry.base import BaseGeometry
-from shapely.ops import transform
 
-from .distance import wgs84_geod
+from .distance import FloatNDArray, wgs84_geod
+
+Float64Array = NDArray[numpy.float64]
 
 
 @overload
 def wgs84_to_cartesian(lat: float, lng: float) -> tuple[float, float, float]: ...
 @overload
 def wgs84_to_cartesian(
-	lat: numpy.ndarray, lng: numpy.ndarray
-) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray]: ...
+	lat: FloatNDArray, lng: FloatNDArray
+) -> tuple[FloatNDArray, FloatNDArray, FloatNDArray]: ...
 
 
 def wgs84_to_cartesian(
-	lat: float | numpy.ndarray, lng: float | numpy.ndarray
-) -> tuple[float, float, float] | tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray]:
+	lat: float | FloatNDArray, lng: float | FloatNDArray
+) -> tuple[float, float, float] | tuple[FloatNDArray, FloatNDArray, FloatNDArray]:
 	phi = numpy.radians(lat)
 	lamb = numpy.radians(lng)
 	x = numpy.cos(phi) * numpy.cos(lamb)
@@ -98,10 +100,10 @@ def get_geometry_antipode[T: BaseGeometry](g: T) -> T:
 	if isinstance(g, shapely.Point):
 		antilat, antilng = get_antipode(g.y, g.x)
 		return type(g)(antilng, antilat)
-	return transform(get_antipodes, g)  # ty: ignore[invalid-argument-type] #The type hint is wrong, transform works with arrays just fine
+	return shapely.transform(g, get_antipodes_array, interleaved=True)
 
 
-def get_antipodes(lats: 'numpy.ndarray', lngs: 'numpy.ndarray'):
+def get_antipodes(lats: FloatNDArray, lngs: FloatNDArray) -> tuple[FloatNDArray, FloatNDArray]:
 	"""Vectorized version of get_antipode"""
 	antilat = -lats
 	antilng = lngs + 180
@@ -109,8 +111,16 @@ def get_antipodes(lats: 'numpy.ndarray', lngs: 'numpy.ndarray'):
 	return antilat, antilng
 
 
-def get_point_antipodes(points: Iterable[shapely.Point] | GeoSeries):
-	"""Vectorized version of get_geometry_antipodes"""
+def get_antipodes_array(coords: Float64Array) -> Float64Array:
+	"""Vectorized version of get_antipode that works for shapely.transform with interleaved=True"""
+	antilat = -coords[:, 1]
+	antilng = coords[:, 0] + 180
+	antilng[antilng > 180] -= 360
+	return numpy.column_stack((antilat, antilng))
+
+
+def get_point_antipodes(points: Iterable[shapely.Point] | GeoSeries) -> NDArray:
+	"""Point-specific version of get_geometry_antipodes"""
 	if isinstance(points, (numpy.ndarray, list, tuple, GeoSeries)):
 		lngs, lats = shapely.get_coordinates(points).T
 

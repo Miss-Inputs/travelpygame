@@ -173,7 +173,7 @@ def score_round(
 	scored_subs = [
 		s.model_copy(
 			update={
-				'rank': ranks.iloc[i].item(),  # pyright: ignore[reportAttributeAccessIssue]
+				'rank': ranks.iloc[i].item(),  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]
 				'score': _ensure_float(scores.iloc[i]),
 				'distance': _ensure_float(subs['distance'].iloc[i]),
 				'is_5k': subs['is_5k'].iloc[i].item(),

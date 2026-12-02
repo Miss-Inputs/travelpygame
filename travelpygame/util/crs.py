@@ -11,7 +11,6 @@ from pyproj.aoi import AreaOfInterest
 from pyproj.database import CRSInfo, query_crs_info
 from pyproj.enums import PJType
 from shapely.geometry.base import BaseGeometry
-from shapely.ops import transform
 
 
 def get_projected_crs(
@@ -87,7 +86,9 @@ def get_metric_crs(g: BaseGeometry, *, query_db: bool = True) -> pyproj.CRS:
 
 
 @cache
-def get_transform_methods(from_crs: Any, to_crs: Any):
+def get_transform_methods(
+	from_crs: Any, to_crs: Any
+) -> tuple[Callable[..., Any], Callable[..., Any]]:
 	"""Gets two functions to use with shapely.ops.transform, the regular direction, and inverse. Less verbose this way."""
 	transformer = pyproj.Transformer.from_crs(from_crs, to_crs, always_xy=True)
 	return transformer.transform, partial(transformer.transform, direction='inverse')
@@ -104,11 +105,12 @@ def apply_transformed[T: 'BaseGeometry'](
 	if not crs:
 		crs = get_metric_crs(g)
 	transform_to, transform_from = get_transform_methods(from_crs, crs)
-	projected = transform(transform_to, g)
+	projected = shapely.transform(g, transform_to, interleaved=False)
 	result = func(projected, *args, **kwargs)
-	return transform(transform_from, result)
+	return shapely.transform(result, transform_from)
 
 
 def get_centroid(g: 'BaseGeometry', crs: Any = None, from_crs: Any = 'WGS84') -> shapely.Point:
 	"""Gets the centroid of some points in WGS84 properly, accounting for projection by converting to a different CRS instead."""
+	# TODO: This probably just wants to use cartesian instead
 	return apply_transformed(shapely.centroid, g, crs, from_crs)

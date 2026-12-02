@@ -9,7 +9,6 @@ import pyproj
 import shapely
 from geopandas import GeoDataFrame, GeoSeries
 from pandas import Series
-from shapely.ops import transform
 
 from travelpygame.util import (
 	DistanceMethod,
@@ -125,10 +124,11 @@ class PointSet:
 	@cached_property
 	def centroid(self) -> shapely.Point:
 		"""Takes into account `projected_crs`."""
+		# TODO: This definitely wants to use cartesian instead
 		proj_centroid = self.projected_multipoint.centroid
 		# I guess we could cache from_proj here, but it's not that important
 		_to_proj, from_proj = get_transform_methods(self.gdf.crs or 'WGS84', self.projected_crs)
-		return transform(from_proj, proj_centroid)
+		return shapely.transform(proj_centroid, from_proj)
 
 
 def validate_points(

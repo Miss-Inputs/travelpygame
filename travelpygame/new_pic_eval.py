@@ -154,7 +154,7 @@ def find_new_pics_better_individually(
 			results[index] = {
 				'num_targets_better': is_better.sum(),
 				'total': total_diff,
-				'best': improvements.loc[best],
+				'best': improvements.loc[best],  # ty: ignore[invalid-argument-type]
 				'most_improved': best,
 				'mean': improvements.mean(),
 			}

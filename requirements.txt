@@ -8,5 +8,5 @@ pandas
 pydantic
 pyproj
 scipy
-shapely
+shapely ~= 2.2
 tqdm
