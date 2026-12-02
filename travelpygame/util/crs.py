@@ -108,9 +108,3 @@ def apply_transformed[T: 'BaseGeometry'](
 	projected = shapely.transform(g, transform_to, interleaved=False)
 	result = func(projected, *args, **kwargs)
 	return shapely.transform(result, transform_from)
-
-
-def get_centroid(g: 'BaseGeometry', crs: Any = None, from_crs: Any = 'WGS84') -> shapely.Point:
-	"""Gets the centroid of some points in WGS84 properly, accounting for projection by converting to a different CRS instead."""
-	# TODO: This probably just wants to use cartesian instead
-	return apply_transformed(shapely.centroid, g, crs, from_crs)

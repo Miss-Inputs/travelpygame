@@ -34,6 +34,26 @@ def wgs84_to_cartesian(
 	return x, y, z
 
 
+@overload
+def cartesian_to_wgs84(x: float, y: float, z: float) -> tuple[float, float]: ...
+@overload
+def cartesian_to_wgs84(
+	x: FloatNDArray, y: FloatNDArray, z: FloatNDArray
+) -> tuple[FloatNDArray, FloatNDArray]: ...
+
+
+def cartesian_to_wgs84(
+	x: float | FloatNDArray, y: float | FloatNDArray, z: float | FloatNDArray
+) -> tuple[float, float] | tuple[FloatNDArray, FloatNDArray]:
+	lamb = numpy.atan2(y, x)
+	hyp = numpy.sqrt(x * x + y * y)
+	phi = numpy.atan2(z, hyp)
+
+	lat = numpy.degrees(phi)
+	lng = numpy.degrees(lamb)
+	return lat, lng
+
+
 def get_area(geom: BaseGeometry | GeoSeries | GeoDataFrame) -> float:
 	"""Quick shortcut for Geod.get_area_perimeter (that is more convenient to use), but also gets the total area of a GeoSeries/GeoDataFrame if you want to do that."""
 	if isinstance(geom, GeoDataFrame):
@@ -78,13 +98,7 @@ def get_midpoint_centre(
 	y = (y1 + y2) / 2
 	z = (z1 + z2) / 2
 
-	lamb = numpy.atan2(y, x)
-	hyp = numpy.sqrt(x * x + y * y)
-	phi = numpy.atan2(z, hyp)
-
-	lat = numpy.degrees(phi)
-	lng = numpy.degrees(lamb)
-
+	lat, lng = cartesian_to_wgs84(x, y, z)
 	return shapely.Point(lng, lat)
 
 
@@ -267,3 +281,13 @@ def mean_points(points: Sequence[BaseGeometry] | GeoSeries | numpy.ndarray) -> s
 	mean[0] = fix_x_coord(mean[0])
 	mean[1] = fix_y_coord(mean[1])
 	return shapely.Point(mean)
+
+
+def get_centroid(g: BaseGeometry) -> shapely.Point:
+	coords = shapely.get_coordinates(g)
+	x, y, z = wgs84_to_cartesian(coords[:0], coords[:1])
+	mean_x = x.mean().item()
+	mean_y = y.mean().item()
+	mean_z = z.mean().item()
+	lat, lng = cartesian_to_wgs84(mean_x, mean_y, mean_z)
+	return shapely.Point(lng, lat)

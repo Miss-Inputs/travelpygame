@@ -1,10 +1,4 @@
-from .crs import (
-	apply_transformed,
-	get_centroid,
-	get_metric_crs,
-	get_projected_crs,
-	get_transform_methods,
-)
+from .crs import apply_transformed, get_metric_crs, get_projected_crs, get_transform_methods
 from .distance import (
 	DistanceMethod,
 	geod_distance,
@@ -36,6 +30,7 @@ from .geo_utils import (
 	get_antipode,
 	get_antipodes,
 	get_area,
+	get_centroid,
 	get_geometry_antipode,
 	get_midpoint,
 	get_midpoint_centre,
