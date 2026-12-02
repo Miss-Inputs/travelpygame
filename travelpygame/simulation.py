@@ -33,22 +33,13 @@ class SimulatedStrategy(Enum):
 	Random = auto()
 	"""Simulated players will ignore the target and just randomly choose a random pic each time."""
 
-
 @dataclass
-class Simulation:
-	"""Dataclass that contains parameters for one instance of a simulation."""
-
-	rounds: dict[str, Point]
-	"""Dictionary of round name -> round target."""
-	round_order: dict[str, int] | None
-	"""Order for each round (round name -> number), if desired, effectively sets the round number (i.e. lower numbers first)."""
+class SingleSimulation:
 	point_sets: Collection['PointSet']
 	"""Point sets for each player that will be simulated."""
 	scoring: ScoringOptions
-	strategy: SimulatedStrategy = SimulatedStrategy.Closest
-	distance_method: DistanceMethod = DistanceMethod.Geodetic
-	use_tqdm: bool = True
-	# Probably want a random seed parameter in here? Though the rounds have already been rolled, it would only be used for SimulatedStrategy.Random, which is just there for the sake of it really
+	strategy: SimulatedStrategy
+	distance_method: DistanceMethod
 
 	def _choose_pic(
 		self, point_set: 'PointSet', target: Point
@@ -89,6 +80,17 @@ class Simulation:
 			name=name, number=number, latitude=target.y, longitude=target.x, submissions=submissions
 		)
 		return score_round(r, self.scoring, self.distance_method)
+
+@dataclass
+class Simulation(SingleSimulation):
+	"""Dataclass that contains parameters for one instance of a simulation."""
+
+	rounds: dict[str, Point]
+	"""Dictionary of round name -> round target."""
+	round_order: dict[str, int] | None
+	"""Order for each round (round name -> number), if desired, effectively sets the round number (i.e. lower numbers first)."""
+	use_tqdm: bool = True
+	# Probably want a random seed parameter in here? Though the rounds have already been rolled, it would only be used for SimulatedStrategy.Random, which is just there for the sake of it really
 
 	def simulate_rounds(self) -> list[Round]:
 		items = self.rounds.items()
