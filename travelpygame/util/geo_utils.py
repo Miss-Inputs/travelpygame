@@ -283,11 +283,15 @@ def mean_points(points: Sequence[BaseGeometry] | GeoSeries | numpy.ndarray) -> s
 	return shapely.Point(mean)
 
 
-def get_centroid(g: BaseGeometry) -> shapely.Point:
-	coords = shapely.get_coordinates(g)
-	x, y, z = wgs84_to_cartesian(coords[:0], coords[:1])
+def get_midpoint_all(coords: FloatNDArray) -> shapely.Point:
+	x, y, z = wgs84_to_cartesian(coords[:, 1], coords[:, 0])
 	mean_x = x.mean().item()
 	mean_y = y.mean().item()
 	mean_z = z.mean().item()
 	lat, lng = cartesian_to_wgs84(mean_x, mean_y, mean_z)
 	return shapely.Point(lng, lat)
+
+
+def get_centroid(g: BaseGeometry) -> shapely.Point:
+	coords = shapely.get_coordinates(g)
+	return get_midpoint_all(coords)
