@@ -5,7 +5,6 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 import numpy
-import pyproj
 import shapely
 from geopandas import GeoDataFrame, GeoSeries
 from pandas import Series
@@ -14,30 +13,23 @@ from travelpygame.util import (
 	DistanceMethod,
 	find_first_geom_index,
 	get_distances,
-	get_projected_crs,
-	get_transform_methods,
 )
+from travelpygame.util.geo_utils import get_midpoint_all
 
 if TYPE_CHECKING:
 	from numpy.typing import NDArray
 
 logger = logging.getLogger(__name__)
 
-_generic_projected_crs = pyproj.CRS(
-	'+proj=aeqd +lat_0=0 +lon_0=0 +x_0=0 +y_0=0 +ellps=WGS84 +datum=WGS84 +units=m +no_defs'
-)
-
 
 class PointSet:
 	"""Represents a fixed set of points somewhere on Earth, with a name, and an index that ideally contains the name/description of each point.
 	Note: .gdf and .points are intended to be read-only, modifying one might or might not update the other."""
 
-	def __init__(self, gdf: GeoDataFrame, name: str, projected_crs: Any | None = None):
+	def __init__(self, gdf: GeoDataFrame, name: str):
 		self.gdf: GeoDataFrame = gdf
 		self.name: str = name
 		self.points: GeoSeries = gdf.geometry
-		self.projected_crs_arg: Any = projected_crs
-		"""Argument which may be a CRS or a string etc and has not been validated yet"""
 
 	def items(self) -> Iterator[tuple[Hashable, shapely.Point]]:
 		for index, geom in self.points.items():
@@ -108,27 +100,8 @@ class PointSet:
 		return self.points.index[argmin.item()], distances[argmin]
 
 	@cached_property
-	def projected_crs(self):
-		if self.projected_crs_arg is None:
-			crs = get_projected_crs(self.points)
-			if crs:
-				return crs
-			logger.info('Could not detect projected CRS for %s, using a generic one', self.name)
-		return _generic_projected_crs
-
-	@cached_property
-	def projected_multipoint(self) -> shapely.MultiPoint:
-		"""Returns points projected to a projected CRS, as a MultiPoint."""
-		return shapely.MultiPoint(self.points.to_crs(self.projected_crs).to_numpy())
-
-	@cached_property
 	def centroid(self) -> shapely.Point:
-		"""Takes into account `projected_crs`."""
-		# TODO: This definitely wants to use cartesian instead
-		proj_centroid = self.projected_multipoint.centroid
-		# I guess we could cache from_proj here, but it's not that important
-		_to_proj, from_proj = get_transform_methods(self.gdf.crs or 'WGS84', self.projected_crs)
-		return shapely.transform(proj_centroid, from_proj, interleaved=False)
+		return get_midpoint_all(self.coord_array)
 
 
 def validate_points(

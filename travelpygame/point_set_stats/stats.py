@@ -26,8 +26,8 @@ class PointSetStats:
 	"""Just the mean of all the lat/lng coordinates, i.e. the centroid without projection"""
 	arithmetic_median: shapely.Point
 	closest_to_bbox: shapely.Point
-	centroid: shapely.Point | None
-	"""Optional, computed using projected CRS"""
+	centroid: shapely.Point
+	"""Computed using centre of gravity and Cartesian coordinates"""
 	centre_of_extremes: shapely.Point
 	"""Centre of bounding box"""
 	geometric_median: shapely.Point | None
@@ -104,13 +104,12 @@ class PointSetStats:
 	def centres(self) -> dict[str, shapely.Point]:
 		d = {
 			'Circular mean point': self.circular_mean,
-			'Centroid': self.arithmetic_mean,
+			'Centroid': self.centroid,
+			'Raw centroid': self.arithmetic_mean,
 			'Median point': self.arithmetic_median,
 			'Closest point to bounding box corners': self.closest_to_bbox,
 			'Centre of extremes': self.centre_of_extremes,
 		}
-		if self.centroid is not None:
-			d['Centroid (projected)'] = self.centroid
 		if self.geometric_median is not None:
 			d['Geometric median'] = self.geometric_median
 		if self.antiantipoint is not None:
@@ -147,11 +146,7 @@ class PointSetStats:
 
 
 def get_point_set_stats(
-	point_set: 'PointSet',
-	*,
-	find_geomedian: bool = False,
-	find_antipoint: bool = False,
-	get_projected_centroid: bool = True,
+	point_set: 'PointSet', *, find_geomedian: bool = False, find_antipoint: bool = False
 ) -> PointSetStats:
 	geo = point_set.points
 	coords = shapely.get_coordinates(geo)
@@ -195,12 +190,8 @@ def get_point_set_stats(
 	graticules = get_visited_graticules(point_set)
 	num_unique_graticules = len(graticules)
 
-	if get_projected_centroid:
-		centroid = point_set.centroid
-		centroid_distances = point_set.get_all_distances(centroid)
-	else:
-		centroid = None
-		centroid_distances = point_set.get_all_distances(mean)
+	centroid = point_set.centroid
+	centroid_distances = point_set.get_all_distances(centroid)
 	total_centroid_dist = centroid_distances.sum()
 	max_centroid_dist = centroid_distances.max()
 
@@ -209,7 +200,7 @@ def get_point_set_stats(
 
 	antigeomedian = geo_median = None
 	if find_geomedian:
-		initial = centroid if centroid and bbox.contains(centroid) else circ_mean
+		initial = centroid if bbox.contains(centroid) else circ_mean
 		geo_median = find_geometric_median(geo, initial)
 		antigeomedian = get_geometry_antipode(geo_median)
 	if find_antipoint:
