@@ -37,6 +37,8 @@ class PointSetStats:
 	# antipoints
 	antipoint: shapely.Point | None
 	"""Furthest possible point from anywhere on earth, optional since it can take some time to compute"""
+	anticentroid: shapely.Point
+	"""Antipode of centroid"""
 	antipoint_circ_mean: shapely.Point
 	"""Antipode of circular mean"""
 	antigeomedian: shapely.Point | None
@@ -45,7 +47,6 @@ class PointSetStats:
 	"""Furthest possible point from anywhere in bounding box"""
 
 	# extreme points
-	# Maybe some of these shouldn't be tuples and should instead be separated into two attributes
 	westmost_lng: float
 	"""Westmost longitude. Assumes the earth is flat and that -180 longitude is the edge of the planet, because WGS84"""
 	eastmost_lng: float
@@ -71,6 +72,7 @@ class PointSetStats:
 	southeastmost: Hashable
 	southeastmost_dist: float
 	antipoint_closest: Hashable | None
+	anticentroid_closest: Hashable
 	anticircmean_closest: Hashable
 
 	# Distances in metres that might be a good measure of the extent of one's travels
@@ -79,6 +81,7 @@ class PointSetStats:
 	max_dist_from_centroid: float
 	antipoint_dist: float | None
 	"""Distance from any point in the point set to the antipoint, so smaller numbers indicate more well-travelled (can cover own deadzones better). Optional since the antipoint can take some time to compute"""
+	anticentroid_dist: float
 	anticircmean_dist: float
 	"""Distance from any point in the point set to the antipode of the circular mean"""
 	# Other measures of extent
@@ -118,7 +121,10 @@ class PointSetStats:
 
 	@property
 	def antipoints(self) -> dict[str, shapely.Point]:
-		d = {'Antipode of circular mean': self.antipoint_circ_mean}
+		d = {
+			'Antipode of circular mean': self.antipoint_circ_mean,
+			'Antipode of centroid': self.anticentroid,
+		}
 		if self.antipoint is not None:
 			d['Antipoint'] = self.antipoint
 		if self.antipoint_in_bbox is not None:
@@ -134,6 +140,7 @@ class PointSetStats:
 			'Total distance from centroid': self.total_dist_from_centroid,
 			'Maximum distance from centroid': self.max_dist_from_centroid,
 			'Distance to antipode of circular mean': self.anticircmean_dist,
+			'Distance to antipode of centroid': self.anticentroid_dist,
 		}
 
 	@property
@@ -196,7 +203,9 @@ def get_point_set_stats(
 	max_centroid_dist = centroid_distances.max()
 
 	antipoint_circ_mean = get_geometry_antipode(circ_mean)
+	anticentroid = get_geometry_antipode(centroid)
 	anticircmean_closest, anticircmean_dist = point_set.get_closest_index(antipoint_circ_mean)
+	anticentroid_closest, anticentroid_dist = point_set.get_closest_index(anticentroid)
 
 	antigeomedian = geo_median = None
 	if find_geomedian:
@@ -222,6 +231,7 @@ def get_point_set_stats(
 		geo_median,
 		antiantipoint,
 		antipoint,
+		anticentroid,
 		antipoint_circ_mean,
 		antigeomedian,
 		antipoint_bbox,
@@ -242,11 +252,13 @@ def get_point_set_stats(
 		semost,
 		se_dist,
 		antipoint_closest,
+		anticentroid_closest,
 		anticircmean_closest,
 		diagonal_dist,
 		total_centroid_dist,
 		max_centroid_dist,
 		antipoint_dist,
+		anticentroid_dist,
 		anticircmean_dist,
 		get_area(point_set.convex_hull),
 		get_area(point_set.concave_hull),
